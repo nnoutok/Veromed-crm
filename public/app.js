@@ -3,7 +3,7 @@
   const $ = selector => document.querySelector(selector);
   const labels = { new: 'Нова', processing: 'У роботі', booked: 'Записано', declined: 'Не записано' };
   const deliveryLabels = { pending: 'Очікує надсилання', sending: 'Перевірте доставку', sent: 'Надіслано', failed: 'Не надіслано', unknown: 'Не підтверджено', not_required: 'Вручну' };
-  const colors = { new: '#ccaa6a', processing: '#8ea9c0', booked: '#95252c', declined: '#cdc5c5' };
+  const colors = { new: '#b02b39', processing: '#d37983', booked: '#26744d', declined: '#cdc5c5' };
   const paths = {
     bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -80,7 +80,7 @@
     $('#sound-hint').hidden = true;
     $('.notification-toolbar').hidden = !overview;
     $('.metrics').hidden = !overview;
-    $('#metric-period').textContent = overview ? 'за останні 30 днів' : 'за вибраний період';
+    $('#metric-period').textContent = 'за сьогодні · Київ';
     $('#insights').hidden = !overview; $('#leads-panel').hidden = state.view !== 'leads'; $('#daily-panel').hidden = state.view !== 'stats';
     if (overview && previousView !== 'overview' && state.authenticated) loadData();
     $('#list-title').textContent = 'Заявки за останні 30 днів';
@@ -123,7 +123,8 @@
   function renderStats(rows) {
     state.days = expandedDays(rows);
     const totals = state.days.reduce((sum, day) => { for (const key of Object.keys(sum)) sum[key] += day[key]; return sum; }, { total: 0, new_count: 0, processing: 0, booked: 0, declined: 0 });
-    $('#metric-total').textContent = totals.total; $('#metric-open').textContent = totals.new_count + totals.processing; $('#metric-booked').textContent = totals.booked;
+    const todayTotal = state.days.find(day => day.day === today())?.total || 0;
+    $('#metric-total').textContent = todayTotal; $('#metric-open').textContent = totals.new_count + totals.processing; $('#metric-booked').textContent = totals.booked;
     $('#metric-rate').textContent = totals.total ? Math.round(totals.booked / totals.total * 100) + '%' : '—'; $('#nav-count').textContent = totals.total || '';
     $('#status-breakdown').innerHTML = Object.entries(labels).map(([key, label]) => { const count = totals[key === 'new' ? 'new_count' : key]; return `<div class="status-row"><div><span>${label}</span><strong>${count}</strong></div><div class="status-track"><i style="width:${totals.total ? count / totals.total * 100 : 0}%;background:${colors[key]}"></i></div></div>`; }).join('');
     $('#daily-body').innerHTML = [...state.days].reverse().map(day => `<tr><td>${dayLabel(day.day)}</td><td><strong>${day.total}</strong></td><td>${day.new_count}</td><td>${day.processing}</td><td>${day.booked}</td><td>${day.declined}</td><td>${day.total ? Math.round(day.booked / day.total * 100) + '%' : '—'}</td></tr>`).join('');
@@ -190,8 +191,8 @@
     state.lead = lead;
     $('#drawer-title').textContent = lead ? 'Заявка · ' + lead.name : 'Нова заявка';
     $('#lead-name').value = lead?.name || ''; $('#lead-phone').value = lead?.phone || ''; $('#lead-status').value = lead?.status || 'new';
-    $('#lead-appointment').value = lead?.appointment_local?.slice(0,16) || ''; $('#lead-notes').value = lead?.notes || '';
-    $('#appointment-field').hidden = $('#lead-status').value !== 'booked'; $('#drawer-error').hidden = true;
+    $('#lead-notes').value = lead?.notes || '';
+    $('#drawer-error').hidden = true;
     $('#lead-meta').textContent = lead ? `Надійшла ${dateLabel(lead.created_at)} о ${timeLabel(lead.created_at)} · ${lead.source === 'website' ? 'Із сайту' : 'Додано вручну'}` : '';
     const problem = lead && ['pending','failed','unknown','sending'].includes(lead.telegram_state);
     $('#delivery').hidden = !problem;
@@ -206,11 +207,13 @@
   $('#leads-body').addEventListener('click', event => { const button = event.target.closest('[data-open]'); if (button) openLead(button.dataset.open); });
   $('#new-lead').addEventListener('click', () => { fillDrawer(null); $('#lead-dialog').showModal(); });
   $('#close-dialog').addEventListener('click', () => $('#lead-dialog').close()); $('#cancel-dialog').addEventListener('click', () => $('#lead-dialog').close());
-  $('#lead-status').addEventListener('change', () => { $('#appointment-field').hidden = $('#lead-status').value !== 'booked'; });
+
   $('#lead-form').addEventListener('submit', async event => {
     event.preventDefault(); if ($('#save-lead').disabled) return;
     const button = $('#save-lead'); button.disabled = true; $('#drawer-error').hidden = true;
     const input = Object.fromEntries(new FormData(event.currentTarget));
+    // Preserve an existing appointment when editing other fields after the date control was removed.
+    input.appointment_local = state.lead?.appointment_local?.slice(0,16) || null;
     if (state.lead) input.version = state.lead.version;
     try {
       await api(state.lead ? '/api/leads/' + state.lead.id : '/api/leads', { method: state.lead ? 'PATCH' : 'POST', body: JSON.stringify(input) });

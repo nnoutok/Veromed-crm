@@ -30,3 +30,8 @@
 /* Updated time belongs to the shared header; each section shows its own content. */
 .header-sync{font-size:12px;white-space:nowrap;color:#8a8a8a}.topbar-right{flex-wrap:wrap;justify-content:flex-end;row-gap:3px}
 @media(max-width:760px){.topbar{height:auto;min-height:58px;padding-top:10px;padding-bottom:10px;gap:12px}.topbar-right{max-width:65%;column-gap:10px}.header-sync{font-size:11px}}
+
+/* Status colors: red needs attention, green confirms an appointment. */
+.metric.attention{background:#b02b39;border-color:#b02b39;color:#fff}.metric.attention>div,.metric.attention small{color:#ffe4e7}.metric.attention .metric-icon{background:#ffffff24;color:#fff}
+.metric.featured{background:#26744d;border-color:#26744d;color:#fff}.metric.featured>div,.metric.featured small{color:#ddf4e6}.metric.featured .metric-icon{background:#ffffff24;color:#fff}
+.legend-booked{background:#26744d}.chart .bar-booked{fill:#26744d}.badge-new,.badge-processing{color:#a12635;background:#fce9ed}.badge-booked{color:#216844;background:#e9f6ee}
