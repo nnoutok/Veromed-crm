@@ -22,3 +22,7 @@
 .legend{flex-wrap:wrap}.chart-foot span:last-child{max-width:60%;text-align:right}
 @media(max-width:1250px){.date-range input{width:145px}.metric{padding:17px}.metric-icon{width:29px;height:29px;flex-shrink:0}}
 @media(max-width:760px){.date-range input{width:0;flex:1;font-size:13px}.date-range .button{font-size:13px}.metric>div{font-size:13px}.metric small{font-size:12px}.metric-icon{width:24px;height:24px}.metrics .metric{padding:14px}.metric>strong{font-size:32px}.search{width:100%}.panel-heading p{font-size:12px}.legend{font-size:11px}.chart-foot{font-size:11px}.status-tabs button{font-size:13px}.table-footer{flex-wrap:wrap}.workspace-footer{font-size:11px}.lead-meta,.delivery{font-size:13px}.panel-heading .button{font-size:12px}}
+
+/* Compact overview: controls and detailed list live in their dedicated sections. */
+.workspace[data-view="overview"] .notification-toolbar{justify-content:flex-end;margin:0 0 22px}
+@media(min-width:761px){.sidebar .brand{margin-bottom:28px}.sidebar .logout{margin-top:auto}}
