@@ -5,6 +5,7 @@
   const deliveryLabels = { pending: 'Очікує надсилання', sending: 'Перевірте доставку', sent: 'Надіслано', failed: 'Не надіслано', unknown: 'Не підтверджено', not_required: 'Вручну' };
   const colors = { new: '#ccaa6a', processing: '#8ea9c0', booked: '#95252c', declined: '#cdc5c5' };
   const paths = {
+    bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/>',
     chart: '<path d="M3 3v18h18M8 16v-4m5 4V7m5 9v-7"/>',
@@ -27,6 +28,11 @@
   document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const state = { demo: false, authenticated: false, page: 1, status: '', q: '', total: 0, days: [], lead: null, generation: 0, view: 'overview' };
+  const alerts = window.createLeadAlerts({
+    readCount: () => api('/api/lead-count'),
+    onNew: () => { if (!document.hidden && !$('#lead-dialog').open) loadData(); },
+    onMessage: text => toast(text),
+  });
   const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const addDays = (day, count) => new Date(Date.parse(day) + count * 86400000).toISOString().slice(0, 10);
   const dayLabel = (day, short = false) => new Date(day + 'T12:00:00Z').toLocaleDateString('uk-UA', short ? { day: '2-digit', month: '2-digit' } : { day: 'numeric', month: 'long' });
@@ -48,6 +54,7 @@
   }
   function showLogin() {
     state.authenticated = false; state.generation++;
+    alerts.stop();
     $('#workspace').hidden = true; $('#login').hidden = false; $('#boot').hidden = true;
     $('#lead-dialog').close(); $('#leads-body').replaceChildren(); $('#daily-body').replaceChildren();
     state.lead = null; $('#password').value = '';
@@ -57,7 +64,7 @@
     $('#login').hidden = true; $('#boot').hidden = true; $('#workspace').hidden = false; $('#demo-banner').hidden = !session.demo;
     $('.admin-name').textContent = session.username || 'Адміністратор';
     $('#today-label').textContent = new Date().toLocaleDateString('uk-UA', { timeZone: 'Europe/Kyiv', day: 'numeric', month: 'long', year: 'numeric' });
-    setView(); loadData();
+    setView(); alerts.start(); loadData();
   }
   function setView() {
     state.view = ['overview','leads','stats'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
@@ -75,7 +82,17 @@
   selectPeriod(30);
   document.querySelectorAll('[data-period]').forEach(el => el.addEventListener('click', () => { selectPeriod(Number(el.dataset.period)); loadData(); }));
   $('#period-form').addEventListener('submit', event => { event.preventDefault(); state.page = 1; document.querySelectorAll('[data-period]').forEach(el => { el.classList.remove('selected'); el.setAttribute('aria-pressed', 'false'); }); loadData(); });
-  $('#refresh').addEventListener('click', () => loadData());
+  $('#refresh').addEventListener('click', () => { loadData(); alerts.check(); });
+  $('#view-new-leads').addEventListener('click', async () => {
+    const button = $('#view-new-leads'), unread = alerts.unread;
+    button.disabled = true; clearTimeout(searchTimer);
+    selectPeriod(30); state.q = ''; state.status = ''; $('#search').value = '';
+    document.querySelectorAll('[data-status]').forEach(el => { const selected = el.dataset.status === ''; el.classList.toggle('selected', selected); el.setAttribute('aria-pressed', String(selected)); });
+    location.hash = 'leads'; setView();
+    try {
+      if (await loadData()) { alerts.acknowledge(unread); $('#leads-panel').scrollIntoView({ block: 'start' }); }
+    } finally { button.disabled = false; }
+  });
   document.querySelectorAll('[data-status]').forEach(el => el.addEventListener('click', () => {
     state.status = el.dataset.status; state.page = 1;
     document.querySelectorAll('[data-status]').forEach(button => { button.classList.toggle('selected', button === el); button.setAttribute('aria-pressed', String(button === el)); }); loadData();
@@ -136,6 +153,7 @@
       if (state.page > 1 && !result.leads.length && result.total > 0) { state.page = Math.ceil(result.total / 25); return loadData(); }
       renderLeads(result); renderStats(stats.days); $('#page-error').hidden = true;
       $('#sync-time').textContent = 'Оновлено о ' + timeLabel(new Date());
+      return true;
     } catch (error) { if (generation === state.generation) { $('#page-error').textContent = error.message; $('#page-error').hidden = false; } }
     finally { if (generation === state.generation) $('#refresh').disabled = false; }
   }
@@ -201,5 +219,7 @@
     finally { button.disabled = false; }
   }
   setInterval(() => { if (state.authenticated && !document.hidden && !$('#lead-dialog').open) loadData(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (state.authenticated && !document.hidden && !$('#lead-dialog').open) loadData(); });
+  $('#lead-dialog').addEventListener('close', () => { if (state.authenticated && alerts.unread && !document.hidden) loadData(); });
   api('/api/session').then(session => session.authenticated ? showWorkspace(session) : showLogin()).catch(error => { showLogin(); $('#login-error').textContent = error.message; $('#login-error').hidden = false; });
 })();
