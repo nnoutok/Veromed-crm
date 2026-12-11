@@ -17,7 +17,7 @@
 .metric small,.panel-heading p,.date-cell small,.contact-cell small,.table-footer,.lead-meta,.field-hint,.delivery,.logout{font-size:13px}
 .legend,.chart-foot,.status-note p,.workspace-footer{font-size:12px}
 .side-clinic strong{font-size:14px}.side-clinic>span:not(.clinic-cross),.side-clinic>div{font-size:12px}
-.date-range input{width:153px}.metrics .metric>div{line-height:1.45}.chart{height:205px}.leads-table{min-width:880px}.search{width:230px}.panel-heading h2{font-size:18px}
+.date-range input{width:153px}.metrics .metric>div{line-height:1.45}.chart{height:205px}.leads-table{min-width:740px}.search{width:230px}.panel-heading h2{font-size:18px}
 .table-footer .button,.table-footer>span{font-size:13px}.table-footer .button{min-height:36px}
 .legend{flex-wrap:wrap}.chart-foot span:last-child{max-width:60%;text-align:right}
 @media(max-width:1250px){.date-range input{width:145px}.metric{padding:17px}.metric-icon{width:29px;height:29px;flex-shrink:0}}
