@@ -26,3 +26,7 @@
 /* Compact overview: controls and detailed list live in their dedicated sections. */
 .workspace[data-view="overview"] .notification-toolbar{justify-content:flex-end;margin:0 0 22px}
 @media(min-width:761px){.sidebar .brand{margin-bottom:28px}.sidebar .logout{margin-top:auto}}
+
+/* Updated time belongs to the shared header; each section shows its own content. */
+.header-sync{font-size:12px;white-space:nowrap;color:#8a8a8a}.topbar-right{flex-wrap:wrap;justify-content:flex-end;row-gap:3px}
+@media(max-width:760px){.topbar{height:auto;min-height:58px;padding-top:10px;padding-bottom:10px;gap:12px}.topbar-right{max-width:65%;column-gap:10px}.header-sync{font-size:11px}}

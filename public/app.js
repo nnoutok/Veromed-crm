@@ -74,14 +74,16 @@
     const overview = state.view === 'overview';
     $('#workspace').dataset.view = state.view;
     $('#main').setAttribute('aria-label', titles[state.view][0]);
-    $('.page-heading').hidden = overview;
-    $('.period-toolbar').hidden = overview;
-    $('#notification-status').hidden = overview;
-    $('#sound-hint').hidden = overview;
+    $('.page-heading').hidden = true;
+    $('.period-toolbar').hidden = true;
+    $('#notification-status').hidden = true;
+    $('#sound-hint').hidden = true;
+    $('.notification-toolbar').hidden = !overview;
+    $('.metrics').hidden = !overview;
     $('#metric-period').textContent = overview ? 'за останні 30 днів' : 'за вибраний період';
-    $('#insights').hidden = state.view === 'leads'; $('#leads-panel').hidden = state.view !== 'leads'; $('#daily-panel').hidden = state.view !== 'stats';
+    $('#insights').hidden = !overview; $('#leads-panel').hidden = state.view !== 'leads'; $('#daily-panel').hidden = state.view !== 'stats';
     if (overview && previousView !== 'overview' && state.authenticated) loadData();
-    $('#list-title').textContent = state.view === 'overview' ? 'Останні заявки' : 'Заявки за період';
+    $('#list-title').textContent = 'Заявки за останні 30 днів';
     document.querySelectorAll('[data-nav]').forEach(el => { el.classList.toggle('active', el.dataset.nav === state.view); if (el.dataset.nav === state.view) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current'); });
   }
   window.addEventListener('hashchange', setView);
@@ -153,7 +155,7 @@
   }
   async function loadData() {
     if (!state.authenticated) return;
-    if (state.view === 'overview') selectPeriod(30);
+    if ($('#to').value !== today()) selectPeriod(30);
     const generation = ++state.generation, params = periodQuery();
     if (!params.get('from') || !params.get('to') || params.get('from') > params.get('to') || Date.parse(params.get('to')) - Date.parse(params.get('from')) > 365 * 86400000) { $('#page-error').textContent = 'Оберіть коректний період, не довший за рік.'; $('#page-error').hidden = false; return; }
     $('#refresh').disabled = true;
