@@ -12,6 +12,7 @@ const base = path.dirname(fileURLToPath(import.meta.url));
 const assets = new Map([
   ['/', ['public/index.html', 'text/html; charset=utf-8']], ['/index.html', ['public/index.html', 'text/html; charset=utf-8']],
   ['/app.css', ['public/app.css', 'text/css; charset=utf-8']], ['/app.js', ['public/app.js', 'text/javascript; charset=utf-8']],
+  ['/notifications.js', ['public/notifications.js', 'text/javascript; charset=utf-8']],
   ['/assets/veromed-logo.svg', ['public/assets/veromed-logo.svg', 'image/svg+xml']], ['/assets/fonts.css', ['public/assets/fonts.css', 'text/css; charset=utf-8']],
   ...Array.from({ length: 5 }, (_, i) => [`/assets/montserrat-${i}.woff2`, [`public/assets/montserrat-${i}.woff2`, 'font/woff2']]),
 ]);
@@ -89,6 +90,7 @@ export function createCrmServer({ env = process.env, store: suppliedStore, send 
       }
       if (!authenticated) throw new AppError(401, 'Увійдіть, щоб переглянути заявки.');
       if (route === '/api/logout' && method === 'POST') { sessions.delete(token); setCookie('', 0); return json(response, 200, { ok: true }); }
+      if (route === '/api/lead-count' && method === 'GET') return json(response, 200, { total: await store.count() });
       if (route === '/api/leads' && method === 'GET') {
         const range = dateRange(url.searchParams), status = url.searchParams.get('status') || '', q = (url.searchParams.get('q') || '').trim();
         const page = Number(url.searchParams.get('page') || 1);
